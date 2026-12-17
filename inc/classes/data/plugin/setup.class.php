@@ -133,6 +133,7 @@ class Setup {
 	 *              3. Added `knowledge_tiktok`.
 	 *              4. Added `edit_proposed_values`.
 	 * @since 5.2.2 Added `remove_taxonomy_bases`, disabled by default.
+	 * @since 5.2.4 Added `allow_random_redirects`, enabled by default.
 	 *
 	 * @return array Default site options.
 	 */
@@ -176,8 +177,9 @@ class Setup {
 				'edit_proposed_values' => 1, // Edit generated values directly.
 
 				// General. Canonical.
-				'canonical_scheme'      => 'automatic', // Canonical URL scheme.
-				'remove_taxonomy_bases' => [], // Remove selected taxonomy URL bases.
+				'canonical_scheme'       => 'automatic', // Canonical URL scheme.
+				'remove_taxonomy_bases'  => [], // Remove selected taxonomy URL bases.
+				'allow_random_redirects' => 1, // Allow WordPress's random content redirects.
 
 				// General. Timestamps.
 				'timestamps_format' => 1, // Timestamp format, numeric string.

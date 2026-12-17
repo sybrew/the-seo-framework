@@ -134,6 +134,7 @@ final class Rewrite {
 	 *
 	 * @hook pre_handle_404 99
 	 * @since 5.2.2
+	 * @since 5.2.4 Now honors random content requests and preserves their 404 responses.
 	 * @global \WP         $wp
 	 * @global \WP_Query   $wp_query
 	 * @global \WP_Rewrite $wp_rewrite
@@ -156,6 +157,15 @@ final class Rewrite {
 		// A populated native route needs no fallback.
 		if ( ! $wp->request || ( $wp->matched_rule && $query->posts ) )
 			return $preempt;
+
+		// Core clears is_random when no post qualifies for a random redirect.
+		if (
+			   $wp->matched_rule
+			&& $query->is_404()
+			&& isset( $wp->query_vars['random'] )
+		) {
+			return $preempt;
+		}
 
 		if ( ! Query\Utils::using_pretty_permalinks() )
 			return $preempt;
@@ -242,7 +252,15 @@ final class Rewrite {
 		) + $variables;
 
 		$wp->query_vars = $variables;
-		$query->query( $variables );
+
+		// Follow WP::main() now that the shortened path resolves to an archive.
+		if (
+			   ! isset( $variables['random'] )
+			|| ! method_exists( $wp, 'handle_random' )
+			|| ! $wp->handle_random()
+		) {
+			$query->query( $variables );
+		}
 
 		return $preempt;
 	}

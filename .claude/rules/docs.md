@@ -20,6 +20,7 @@ paths:
 - In `For developers`, preserve this section order when those sections are present: `PHP API notes`, `JavaScript API notes`, `Option notes`, `Action notes`, `Filter notes`, then the general sections `Improved` and `Other`.
 - Within the non-general developer sections, preserve this subsection order when those subsections are present: `Upgraded`, `Added`, `Improved`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Notes`.
 - Preserve the existing nested list and indentation style in `readme.txt` changelogs, including bold category labels and indented follow-up bullets or numbered lists where the current format uses them.
+- Each changelog category label requires a bold colon (`* **Added:**`). Leave audience headings unpunctuated.
 - When copying content from code, such as docblocks, comments, or commit notes, into `readme.txt` or other user-facing docs, preserve the essence verbatim. Only minor prose tweaks for readability are allowed. Do not add details that are not present in the source.
 - A symbol introduced in the unreleased version gets one changelog introduction. Do not add a later entry for edits made to it before release.
 - When mentioning a public class method or property, use the fully qualified name, then the API accessor in parentheses. For example, `The_SEO_Framework\Admin\SEOBar\Builder::generate_bar()` (`tsf()->admin()->seobar()->generate_bar()`).

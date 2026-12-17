@@ -245,6 +245,27 @@ You can also output these breadcrumbs visually in your theme by [using a shortco
 
 == Changelog ==
 
+### 5.2.4
+
+**For everyone**
+
+* **Added:**
+	* On WordPress 7.2 and later, you can choose whether to allow random content redirects under **General Settings → Canonical**.
+* **Improved:**
+	* The SEO Bar now warns you when a shortened term URL conflicts with a random content redirect.
+	* When you remove a taxonomy base, the SEO Bar and Quick Edit now reuse each term's shortened URL to render the term list faster.
+* **Fixed:**
+	* Resolved an issue where posts excluded from archives or local search could still appear when a theme or plugin limited the query to specific posts.
+	* Resolved an issue where a random content request could return a 404 even when the archive contained eligible posts. TSF now excludes posts before WordPress picks one at random.
+	* Resolved an issue where adding `?random` to a shortened term URL displayed the archive instead of redirecting to a random post. When no post qualifies, WordPress now returns a 404 even if a shortened term URL matches the random base.
+
+**For developers**
+
+* **Option notes:**
+	* Of option `autodescription-site-settings` (constant `THE_SEO_FRAMEWORK_SITE_OPTIONS`, pool `tsf()->data()->plugin()`, or legacy API `tsf()->get_options()`):
+		* **Added:**
+			* `allow_random_redirects` defaults to `1` on new sites and when upgrading to database version `5240`. Set it to `0` to disable WordPress's random content redirects.
+
 ### 5.2.3
 
 Resolved an issue with notices not being dismissible [on all admin screens](https://theseoframework.com/?p=4709#detailed).

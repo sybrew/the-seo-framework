@@ -9,6 +9,8 @@ namespace The_SEO_Framework\Bootstrap;
 
 use function The_SEO_Framework\is_headless;
 
+use The_SEO_Framework\Helper\Redirect\Random;
+
 /**
  * The SEO Framework plugin
  * Copyright (C) 2015 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
@@ -37,3 +39,5 @@ turn_off_autoloading: if ( ! is_headless( 'settings' ) ) {
 
 	\wp_set_options_autoload( $options, false );
 }
+
+\add_action( 'shutdown', [ Random::class, 'clear_rewrite_rules' ] );

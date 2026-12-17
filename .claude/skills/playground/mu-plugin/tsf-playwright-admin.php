@@ -122,9 +122,46 @@ function wpr_tsf_playwright_admin_login() {
 		wp_set_auth_cookie( $user->ID, true );
 	}
 
+	if ( isset( $_GET['tsf-term-queries'] ) )
+		add_action(
+			'load-edit-tags.php',
+			'wpr_tsf_count_term_queries',
+		);
+
 	if ( ! str_ends_with( wpr_tsf_playwright_request_path(), '/wp-login.php' ) )
 		return;
 
 	wp_safe_redirect( admin_url() );
 	exit;
+}
+
+/**
+ * Counts the post-name lookups made while checking shortened term URLs.
+ *
+ * @since 5.2.4
+ */
+function wpr_tsf_count_term_queries() {
+
+	$count = 0;
+
+	add_filter(
+		'query',
+		function ( $sql ) use ( &$count ) {
+
+			if ( preg_match(
+				'/^SELECT post_name\s+FROM \S+posts\s+WHERE post_name IN \(/',
+				$sql,
+			) ) {
+				++$count;
+			}
+
+			return $sql;
+		},
+	);
+	add_action(
+		'admin_footer-edit-tags.php',
+		function () use ( &$count ) {
+			echo '<output id="tsf-term-queries" hidden>', $count, '</output>';
+		},
+	);
 }

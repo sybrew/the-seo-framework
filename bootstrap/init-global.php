@@ -15,6 +15,7 @@ use The_SEO_Framework\{
 use The_SEO_Framework\Helper\{
 	Headers,
 	Query,
+	Redirect\Random,
 	Taxonomy\Base_URL\Rewrite,
 };
 
@@ -65,6 +66,17 @@ foreach ( [ 'add', 'update', 'delete' ] as $event )
 	2,
 );
 
+// WordPress 7.2 adds random redirects to both the query and the stored rewrite rules.
+if ( \function_exists( 'wp_is_random_content_redirect_enabled' ) ) {
+	\add_filter( 'wp_enable_random_content_redirect', [ Random::class, 'filter_allow_random' ] );
+	\add_action(
+		'update_option_' . \THE_SEO_FRAMEWORK_SITE_OPTIONS,
+		[ Random::class, 'schedule_flush_rewrite_rules' ],
+		10,
+		2,
+	);
+}
+
 // Output noindex headers when an XMLRPC request is detected. There are no hooks, test inline.
 if ( \defined( 'XMLRPC_REQUEST' ) && \XMLRPC_REQUEST )
 	Headers::output_robots_noindex_headers();
@@ -74,12 +86,7 @@ if ( \defined( 'XMLRPC_REQUEST' ) && \XMLRPC_REQUEST )
 
 // Switched sites can shorten their term links even when the request's site keeps its bases.
 if ( Data\Plugin::get_option( 'remove_taxonomy_bases' ) || \is_multisite() )
-	\add_filter(
-		'term_link',
-		[ Rewrite::class, 'filter_term_link' ],
-		20,
-		2,
-	);
+	\add_filter( 'term_link', [ Rewrite::class, 'filter_term_link' ], 20, 2 );
 
 // Overwrite the robots.txt output.
 \add_filter( 'robots_txt', [ RobotsTXT\Main::class, 'get_robots_txt' ], 10, 2 );

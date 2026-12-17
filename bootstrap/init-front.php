@@ -78,10 +78,12 @@ if ( Data\Plugin::get_option( 'remove_taxonomy_bases' ) )
 // Output meta tags.
 \add_action( 'wp_head', [ Front\Meta\Head::class, 'print_wrap_and_tags' ], 1 );
 
+// 9999 precedes Polylang ID translation (10000).
 if ( Data\Plugin::get_option( 'alter_archive_query' ) ) {
 	switch ( Data\Plugin::get_option( 'alter_archive_query_type' ) ) {
 		case 'post_query':
 			\add_filter( 'the_posts', [ Front\Query::class, 'alter_archive_query_post' ], 10, 2 );
+			\add_action( 'pre_get_posts', [ Front\Query::class, 'alter_random_query' ], 9999 );
 			break;
 
 		case 'in_query':

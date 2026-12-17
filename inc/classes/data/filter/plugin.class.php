@@ -153,6 +153,7 @@ final class Plugin {
 	 * @since 5.0.0 1. Moved from `\The_SEO_Framework\Load`.
 	 *              2. Renamed from `init_sanitizer_filters`.
 	 * @since 5.2.2 Added `remove_taxonomy_bases`.
+	 * @since 5.2.4 Added `allow_random_redirects`.
 	 */
 	public static function register_sanitizers_jit() {
 
@@ -160,6 +161,7 @@ final class Plugin {
 
 		$filters = [
 			'advanced_query_protection'    => 'checkbox',
+			'allow_random_redirects'       => 'checkbox',
 			'alter_archive_query_type'     => 'alter_query_type',
 			'alter_archive_query'          => 'checkbox',
 			'alter_search_query_type'      => 'alter_query_type',

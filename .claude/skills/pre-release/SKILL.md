@@ -82,10 +82,19 @@ By default, save new screenshots to `.local/assets/wporg-screenshots/`. Capture 
 - **Hover cursors**: Never draw a synthetic SVG pointer. On Windows, composite the unscaled 32x32 frame (respecting its hotspot) from the standard `aero_*.cur` files in `C:\Windows\Cursors\` — skip the `_l` and `_xl` variants — matching the hovered element's computed CSS cursor (such as `aero_helpsel.cur` for `cursor: help` and `aero_link.cur` for `cursor: pointer`). Elsewhere, use keyboard focus to open tooltips without a pointer.
 - **SVN rules**: SVN commits are forbidden. Do not run `svn commit` or any SVN command that publishes changes or alters remote repository state. Remind the user to keep `svn:mime-type` set to `image/png` on `.png` assets so WordPress.org displays them inline instead of triggering a download.
 
+## Blueprint
+
+Forge or refresh the WordPress.org Plugin Preview blueprint against the live schema (`https://playground.wordpress.net/blueprint-schema.json`) and the [WordPress.org Previews and Blueprints guide](https://developer.wordpress.org/plugins/wordpress-org/previews-and-blueprints/).
+
+- Save a carbon copy at `.local/assets/blueprints/blueprint.json` (and update the operator's local SVN copy when supplied).
+- Include `$schema`, set `landingPage` to match the live demo link (`/wp-admin/edit.php`), keep `preferredVersions` on supported PHP/WordPress versions (`latest` or a supported release), drop deprecated keys (such as `phpExtensionBundles` and `pluginZipFile`), omit `features.networking` unless the plugin requires outbound calls, and install via `pluginData` (`"resource": "wordpress.org/plugins"`, `"slug": "autodescription"`, `"options": { "activate": true }`).
+- Validate the JSON against the live `blueprint-schema.json`.
+- **SVN path and rules**: WordPress.org reads `/assets/blueprints/blueprint.json` (inside the `blueprints/` subdirectory of `assets/`, not `/assets/blueprint.json`), and Live Preview must be set to public in the plugin's WordPress.org Advanced view. Never run `svn commit`, `svn mv`, or any SVN command that alters repository state; provide the commands for the operator instead.
+
 ## Translation template
 
 Run the [Makepot skill](../makepot/SKILL.md) last, after the release header and Stable tag are final and the other checks are complete. Compare the generated message strings with the previous template and verify the template header uses the release version.
 
 ## Report
 
-List each item as pass or fail: the release version, `Stable tag`, the compare summary, both WooCommerce reports with the tested versions, each control you flicked with the effect you saw, and whether screenshots needed an update (with the user's decision or files updated).
+List each item as pass or fail: the release version, `Stable tag`, the compare summary, both WooCommerce reports with the tested versions, each control you flicked with the effect you saw, whether screenshots needed an update (with the user's decision or files updated), and the blueprint validation status.

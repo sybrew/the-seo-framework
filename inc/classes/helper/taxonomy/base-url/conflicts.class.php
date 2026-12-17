@@ -52,12 +52,18 @@ final class Conflicts {
 	 * outside this check.
 	 *
 	 * @since 5.2.2
+	 * @since 5.2.4 1. Now returns only conflicts, including random redirects, with a named route type.
+	 *              2. Now reuses the displayed terms' links.
 	 *
-	 * @example $conflicts `[ 42 => 69, 420 => null ]`
+	 * @example $conflicts `[ 42 => [ 'type' => 'post', 'post_id' => 69 ] ]`
 	 *
 	 * @param \WP_Term[] $terms The terms whose shortened URLs to check.
 	 * @return array The conflicts, indexed by term ID.
-	 *         @type int|string|\WP_Term|null {$term_id} The post ID, archive post type, or competing term, if any.
+	 *         @type array {$id} {
+	 *             @type string   $type    The route type: post, post_type_archive, random_redirect, or term.
+	 *             @type int      $post_id The conflicting post's ID.
+	 *             @type \WP_Term $term    The competing term.
+	 *         }
 	 */
 	public static function get_term_url_conflicts( $terms ) {
 
@@ -66,14 +72,8 @@ final class Conflicts {
 		$slugs     = [];
 
 		// Resolve each unique term's link once and collect slugs for the post-name lookup.
-		foreach ( $terms as $term ) {
-			$id = $term->term_id;
-
-			if ( \array_key_exists( $id, $conflicts ) ) continue;
-
-			$conflicts[ $id ] = null;
-
-			$url = \get_term_link( $term );
+		foreach ( array_column( $terms, null, 'term_id' ) as $id => $term ) {
+			$url = Meta\URI\Term_Links::get( $term );
 
 			if ( \is_wp_error( $url ) || ! $url ) continue;
 
@@ -118,7 +118,10 @@ final class Conflicts {
 				$post_id = self::get_native_post_id( $url, $path );
 
 				if ( $post_id ) {
-					$conflicts[ $id ] = $post_id;
+					$conflicts[ $id ] = [
+						'type'    => 'post',
+						'post_id' => $post_id,
+					];
 					continue;
 				}
 			}
@@ -126,15 +129,32 @@ final class Conflicts {
 			$archive_paths ??= self::get_post_type_archive_paths();
 
 			if ( isset( $archive_paths[ $path ] ) ) {
-				$conflicts[ $id ] = $archive_paths[ $path ];
+				$conflicts[ $id ] = [ 'type' => 'post_type_archive' ];
 				continue;
 			}
 
+			$variables = self::get_query_vars_from_rewrite_rules( $url );
+
+			if ( isset( $variables['random'] ) ) {
+				$random_enabled ??= \function_exists( 'wp_is_random_content_redirect_enabled' )
+					&& \wp_is_random_content_redirect_enabled();
+
+				if ( $random_enabled ) {
+					$conflicts[ $id ] = [ 'type' => 'random_redirect' ];
+					continue;
+				}
+			}
+
 			// A registered rewrite can resolve to a term with a different slug.
-			$native_term = self::get_term_from_rewrite_rules( $url );
+			$native_term = $variables ? self::get_term_from_query_vars( $variables ) : null;
 
 			if ( $native_term ) {
-				$conflicts[ $id ] = $native_term->term_id === $term->term_id ? null : $native_term;
+				if ( $native_term->term_id !== $id )
+					$conflicts[ $id ] = [
+						'type' => 'term',
+						'term' => $native_term,
+					];
+
 				continue;
 			}
 
@@ -195,13 +215,21 @@ final class Conflicts {
 			return $conflicts;
 
 		// Match each unresolved term against preceding shortened terms that share its slug.
-		foreach ( $unresolved as $id => [ $term, $path ] )
-			if ( isset( $candidates[ $term->slug ] ) )
-				$conflicts[ $id ] = self::get_shortened_term_conflict(
-					$term,
-					$path,
-					$candidates[ $term->slug ],
-				);
+		foreach ( $unresolved as $id => [ $term, $path ] ) {
+			if ( ! isset( $candidates[ $term->slug ] ) ) continue;
+
+			$competing_term = self::get_shortened_term_conflict(
+				$term,
+				$path,
+				$candidates[ $term->slug ],
+			);
+
+			if ( $competing_term )
+				$conflicts[ $id ] = [
+					'type' => 'term',
+					'term' => $competing_term,
+				];
+		}
 
 		return $conflicts;
 	}
@@ -254,44 +282,40 @@ final class Conflicts {
 	 * Gets public post type archive paths for the current batch.
 	 *
 	 * @since 5.2.2
+	 * @since 5.2.4 Now returns a set of paths.
 	 *
-	 * @return string[] Post type names indexed by archive path.
+	 * @return array<string,true> Public post type archive paths as keys.
 	 */
 	private static function get_post_type_archive_paths() {
 
 		$paths = [];
 
-		// Map each public post type archive's comparable path to its first registered post type.
+		// Collect the paths claimed by public post type archives.
 		foreach ( \get_post_types( [ 'public' => true ] ) as $post_type ) {
 			$archive_url = \get_post_type_archive_link( $post_type );
 
-			if ( ! $archive_url ) continue;
-
-			$path = self::get_comparable_url( $archive_url );
-
-			// The first registered archive owns a shared path.
-			$paths[ $path ] ??= $post_type;
+			if ( $archive_url )
+				$paths[ self::get_comparable_url( $archive_url ) ] = true;
 		}
 
 		return $paths;
 	}
 
 	/**
-	 * Finds the term targeted by the first registered taxonomy rewrite for a URL.
+	 * Gets the query variables of the first matching native rewrite rule.
+	 * Reads the stored rules without regenerating them.
 	 *
-	 * Used by the SEO Bar after checking posts and post type archives. Reads
-	 * the stored rules without running a post query or regenerating rewrites.
-	 *
-	 * @since 5.2.2
+	 * @since 5.2.4
 	 *
 	 * @param string $url The generated archive URL to check.
-	 * @return ?\WP_Term The native term, if a rewrite targets an existing public term.
+	 * @return array The expanded query variables, or an empty array if no rule matches.
 	 */
-	private static function get_term_from_rewrite_rules( $url ) {
+	private static function get_query_vars_from_rewrite_rules( $url ) {
 
-		$rules = self::get_native_term_rules();
+		$rules = self::get_native_rules();
 
-		if ( ! $rules ) return;
+		if ( ! $rules )
+			return [];
 
 		/**
 		 * Filters the home URL used to interpret stored term rewrite rules.
@@ -320,7 +344,7 @@ final class Conflicts {
 			   $home_path
 			&& ! str_starts_with( $url_path, "$home_path/" )
 		) {
-			return;
+			return [];
 		}
 
 		$request = trim(
@@ -338,39 +362,50 @@ final class Conflicts {
 				continue;
 			}
 
-			$variables = Rewrite::parse_rewrite_query( $rewrite_query, $matches );
+			return Rewrite::parse_rewrite_query( $rewrite_query, $matches );
+		}
 
-			// A post permalink can use its category as a path component.
-			if ( self::is_singular_rewrite( $variables ) ) return;
+		return [];
+	}
 
-			// Core normalizes legacy IDs and hierarchical query vars in this step.
-			$query     = new \WP_Query;
-			$variables = $query->fill_query_vars( $variables );
-			$query->parse_tax_query( $variables );
+	/**
+	 * Finds the public term targeted by a matched rewrite without running a post query.
+	 *
+	 * @since 5.2.2
+	 * @since 5.2.4 1. Renamed from `get_term_from_rewrite_rules()`.
+	 *              2. Now accepts the matched rule's query variables.
+	 *
+	 * @param array $variables The expanded rewrite query variables.
+	 * @return ?\WP_Term The native term, if any.
+	 */
+	private static function get_term_from_query_vars( $variables ) {
 
-			// Resolve the first public, viewable taxonomy term targeted by the matched rule.
-			foreach ( $query->tax_query->queried_terms as $taxonomy => $target ) {
-				if ( empty( $target['field'] ) || empty( $target['terms'] ) )
-					continue;
+		// A post permalink can use its category as a path component.
+		if ( self::is_singular_rewrite( $variables ) ) return;
 
-				$registration = \get_taxonomy( $taxonomy );
+		// parse_tax_query() expects Core's defaults and takes the array by reference.
+		$query     = new \WP_Query;
+		$variables = $query->fill_query_vars( $variables );
 
-				// Language constraints are sometimes represented as private taxonomies.
-				if (
-					   empty( $registration->public )
-					|| ! \is_taxonomy_viewable( $registration )
-				) {
-					continue;
-				}
+		// Core normalizes legacy IDs and hierarchical query vars in this step.
+		$query->parse_tax_query( $variables );
 
-				return \get_term_by(
-					$target['field'],
-					reset( $target['terms'] ),
-					$taxonomy,
-				) ?: null;
-			}
+		// Resolve the first public, viewable taxonomy term targeted by the matched rule.
+		foreach ( $query->tax_query->queried_terms as $taxonomy => $target ) {
+			if ( empty( $target['field'] ) || empty( $target['terms'] ) )
+				continue;
 
-			return;
+			$tax = \get_taxonomy( $taxonomy );
+
+			// Language constraints are sometimes represented as private taxonomies.
+			if ( empty( $tax->public ) || ! \is_taxonomy_viewable( $tax ) )
+				continue;
+
+			return \get_term_by(
+				$target['field'],
+				array_first( $target['terms'] ),
+				$taxonomy,
+			) ?: null;
 		}
 	}
 
@@ -414,13 +449,14 @@ final class Conflicts {
 	}
 
 	/**
-	 * Gets the stored rewrite rules that can target a term, in WordPress order.
+	 * Gets the stored term and random content rewrite rules in WordPress order.
 	 *
 	 * @since 5.2.2
+	 * @since 5.2.4 Now includes random content redirects.
 	 *
 	 * @return string[] Rewrite query strings indexed by their regular expressions.
 	 */
-	private static function get_native_term_rules() {
+	private static function get_native_rules() {
 
 		static $by_site = [];
 
@@ -429,9 +465,9 @@ final class Conflicts {
 		if ( isset( $by_site[ $site ] ) )
 			return $by_site[ $site ];
 
-		// Include Core's generic taxonomy variables and legacy category and tag IDs.
+		// Include the random endpoint, generic taxonomy variables and legacy category and tag IDs.
 		$term_vars = array_fill_keys(
-			[ 'taxonomy', 'cat', 'tag_id', 'tag' ],
+			[ 'random', 'taxonomy', 'cat', 'tag_id', 'tag' ],
 			true,
 		);
 
@@ -441,7 +477,7 @@ final class Conflicts {
 
 		$rules = [];
 
-		// Retain stored rewrite rules that reference at least one public taxonomy variable.
+		// Retain rules targeting random content or a public taxonomy.
 		foreach ( (array) \get_option( 'rewrite_rules' ) as $regex => $query ) {
 			parse_str(
 				preg_replace( '/^.+\?/', '', $query ),

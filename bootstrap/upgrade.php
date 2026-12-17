@@ -238,7 +238,7 @@ function _upgrade( $previous_version ) {
 		'2701', '2802', '2900',
 		'3001', '3103', '3300',
 		'4051', '4103', '4110', '4200', '4270',
-		'5001', '5050', '5100', '5130', '5140', '5200', '5220',
+		'5001', '5050', '5100', '5130', '5140', '5200', '5220', '5240',
 	];
 	// phpcs:enable WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine
 
@@ -1319,4 +1319,16 @@ function _do_upgrade_5200() {
 function _do_upgrade_5220() {
 	if ( \get_option( 'the_seo_framework_initial_db_version' ) < '5220' )
 		return _update_upgrade_settings( [ 'remove_taxonomy_bases' => [] ] );
+}
+
+/**
+ * Registers `allow_random_redirects` for existing sites, enabled by default.
+ *
+ * @since 5.2.4
+ *
+ * @return bool|null Whether the settings were saved, or null if this migration did not apply.
+ */
+function _do_upgrade_5240() {
+	if ( \get_option( 'the_seo_framework_initial_db_version' ) < '5240' )
+		return _update_upgrade_settings( [ 'allow_random_redirects' => 1 ] );
 }

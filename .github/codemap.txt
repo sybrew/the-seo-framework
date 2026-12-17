@@ -56,10 +56,11 @@ wpml-config.xml                 WPML/Polylang config declaring translatable cust
 			plugin.json             TSF slug, mounts, head markers, entries, surfaces, occasional pages
 			scripts/
 				playground.js       Runs wp-plugin-regression against this repo
+				random.js           Playwright checks for term conflict batching, shortened URLs and random redirects
 			mu-plugin/
 				tsf-option-shim.php Routes site settings and post/term meta through Data\Plugin APIs
 				tsf-baseline-seed.php Registers CPTs/taxes and seeds baseline content/frames
-				tsf-playwright-admin.php Logs in admin when Playwright sends X-TSF-Playground-Admin
+				tsf-playwright-admin.php Logs in the Playwright admin and counts requested term conflict lookups
 		playground-performance/
 			SKILL.md                Xdebug hotspot profiling, limitations, permission, and offline inspection
 			agents/openai.yaml      Optional metadata for the skill when installed in Codex
@@ -135,8 +136,8 @@ init-compat.php                 Loads theme/plugin compatibility files by matchi
 init-cron.php                   Hooks sitemap pre-rendering to the cron event when output and cron options are enabled
 init-front.php                  Front-end setup: removes default WP head tags, registers sitemap and taxonomy URL fallback routing, redirects, meta tags, robots headers
 init-global.php                 Shared hooks: settings writes, text domain, XMLRPC noindex, primary terms, taxonomy link shortening, robots.txt, breadcrumbs
-plugin-activation.php           Activation: checks for conflicting plugins, enables options autoloading
-plugin-deactivation.php         Deactivation: disables options autoloading
+plugin-activation.php           Checks for plugin conflicts, enables options autoloading and schedules random redirect rule cleanup
+plugin-deactivation.php         Disables options autoloading and schedules random redirect rule cleanup
 upgrade.php                     Incremental database migrations and version upgrades with notices
 
 
@@ -265,7 +266,7 @@ headers.class.php               HTTP response header utilities: output buffer cl
 migrate.class.php               Detects and transforms unprocessed syntax from other SEO plugins (Yoast, Rank Math, SEOPress)
 post-type.class.php             Determines whether a post type is disabled, supported, or forced-supported for SEO
 query.class.php                 Comprehensive WordPress query interpretation helpers (post type, ID resolution, archive/singular checks)
-redirect.class.php              Filterable check for whether external 301 redirects are allowed
+redirect.class.php              Checks whether external 301 redirects are allowed
 taxonomy.class.php              Taxonomy support, labels, and the per-taxonomy URL base-removal setting
 template.class.php              Secure view/template loader with secret token to prevent unauthorized inclusion
 user.class.php                  Determines whether a user is supported for author SEO
@@ -284,6 +285,9 @@ query/
 	exclusion.class.php           Builds and caches lists of post IDs excluded from search/archives by per-post settings
 	filter.class.php              Filters post permalink category links to use the primary term set via the plugin
 	utils.class.php               Query utility checks: pretty permalinks, SEO support, taxonomy/post-type validation
+
+redirect/
+	random.class.php              Controls WordPress random redirects, the example path and rewrite updates
 
 taxonomy/
 	base-url.class.php            Lists eligible taxonomies, checks base removal, and shortens permalink structures
@@ -346,6 +350,7 @@ title/
 	utils.class.php               Title utility helpers: separator list, separator retrieval, tagline resolution
 
 uri/
+	term-links.class.php          Shares displayed term links during term list rendering
 	utils.class.php               URI utilities: scheme detection, RFC 3986 URL encoding, URL appending/prepending, slash handling, permalink checks
 
 

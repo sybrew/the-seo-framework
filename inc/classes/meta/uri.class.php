@@ -9,9 +9,9 @@ namespace The_SEO_Framework\Meta;
 \defined( 'THE_SEO_FRAMEWORK_PRESENT' ) or die;
 
 use function The_SEO_Framework\{
-	umemo,
 	get_query_type_from_args,
 	normalize_generation_args,
+	umemo,
 };
 
 use The_SEO_Framework\{
@@ -433,6 +433,7 @@ class URI {
 	 * Returns taxonomical permalink without query adjustments.
 	 *
 	 * @since 5.0.0
+	 * @since 5.2.4 Now reuses the displayed term's link while rendering the term list.
 	 *
 	 * @param ?int   $term_id  The term ID.
 	 * @param string $taxonomy The taxonomy. Leave empty to autodetermine.
@@ -445,7 +446,7 @@ class URI {
 			$taxonomy = Query::get_current_taxonomy();
 		}
 
-		$url = \get_term_link( $term_id, $taxonomy );
+		$url = URI\Term_Links::get( $term_id, $taxonomy );
 
 		// get_term_link() can return WP_Error.
 		if ( empty( $url ) || ! \is_string( $url ) )

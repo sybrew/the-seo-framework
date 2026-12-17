@@ -16,6 +16,7 @@ use The_SEO_Framework\Helper\{
 	Format\Markdown,
 	Post_Type,
 	Query,
+	Redirect\Random,
 	Taxonomy,
 };
 
@@ -411,6 +412,30 @@ switch ( $instance ) :
 		?>
 		<hr>
 		<?php
+		if ( \function_exists( 'wp_is_random_content_redirect_enabled' ) ) {
+			HTML::header_title( \__( 'Random Content Redirect Settings', 'autodescription' ) );
+			HTML::wrap_fields(
+				Input::make_checkbox( [
+					'id'          => 'allow_random_redirects',
+					'label'       => \esc_html__( 'Allow random content redirects?', 'autodescription' ),
+					'description' => \sprintf(
+						/* translators: %s = Random content URL path, e.g. /random/. */
+						\esc_html__( 'WordPress lets visitors request a randomly selected published post via %s.', 'autodescription' ),
+						'<code>' . \esc_html( Random::get_random_path() ) . '</code>',
+					),
+					'escape'      => false,
+				] ),
+				true,
+			);
+			?>
+			<hr>
+			<?php
+		} else {
+			?>
+			<input type=hidden name="<?php Input::field_name( 'allow_random_redirects' ); ?>" value="<?= (int) Data\Plugin::get_option( 'allow_random_redirects' ) ?>">
+			<?php
+		}
+
 		HTML::header_title( \__( 'Paginated Link Relationship Settings', 'autodescription' ) );
 		HTML::description( \__( 'Some search engines look for relations between the content of your pages. If you have pagination on a post or page, or have archives indexed, these options will help search engines look for the right page to display in the search results.', 'autodescription' ) );
 		HTML::description( \__( 'Enable these options to mitigate duplicated content issues.', 'autodescription' ) );

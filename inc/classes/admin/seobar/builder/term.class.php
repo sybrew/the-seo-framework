@@ -1043,6 +1043,7 @@ final class Term extends Main {
 	 * configured, the assessment notes that it remains active at the original URL.
 	 *
 	 * @since 5.2.2
+	 * @since 5.2.4 Now identifies WordPress random content redirects.
 	 *
 	 * @return ?array The blocking assessment if the URL conflicts, otherwise null.
 	 */
@@ -1055,31 +1056,37 @@ final class Term extends Main {
 
 		if ( ! $term instanceof \WP_Term ) return;
 
-		$conflicts = flag( 'term_list_url_conflicts' ) ?? [];
+		$conflicts = flag( 'term_list_url_conflicts' );
 
-		// A null entry means the batch already checked this term and found no conflict.
-		if ( ! \array_key_exists( $term->term_id, $conflicts ) )
+		// An empty array means the batch found no conflicts.
+		if ( ! \is_array( $conflicts ) )
 			$conflicts = Taxonomy\Base_URL\Conflicts::get_term_url_conflicts( [ $term ] );
 
-		$conflicting_route = $conflicts[ $term->term_id ];
+		$route = $conflicts[ $term->term_id ] ?? null;
 
-		if ( null === $conflicting_route ) return;
+		if ( ! $route ) return;
 
-		if ( \is_int( $conflicting_route ) ) {
-			$conflict = \sprintf(
-				/* translators: %d = Post ID. */
-				\__( 'The term URL resolves to another page or post (ID %d).', 'autodescription' ),
-				$conflicting_route,
-			);
-		} elseif ( \is_string( $conflicting_route ) ) {
-			$conflict = \__( 'A post type archive already uses this term URL.', 'autodescription' );
-		} else {
-			$conflict = \sprintf(
-				/* translators: 1 = Singular taxonomy label, 2 = Term ID. */
-				\__( 'A %1$s archive already uses this URL (term ID %2$d).', 'autodescription' ),
-				\esc_html( Taxonomy::get_label( $conflicting_route->taxonomy ) ),
-				$conflicting_route->term_id,
-			);
+		switch ( $route['type'] ) {
+			case 'post':
+				$conflict = \sprintf(
+					/* translators: %d = Post ID. */
+					\__( 'The term URL resolves to another page or post (ID %d).', 'autodescription' ),
+					$route['post_id'],
+				);
+				break;
+			case 'post_type_archive':
+				$conflict = \__( 'A post type archive already uses this term URL.', 'autodescription' );
+				break;
+			case 'random_redirect':
+				$conflict = \__( 'WordPress uses this URL for random content redirects. You can change the random base in Permalink Settings.', 'autodescription' );
+				break;
+			case 'term':
+				$conflict = \sprintf(
+					/* translators: 1 = Singular taxonomy label, 2 = Term ID. */
+					\__( 'A %1$s archive already uses this URL (term ID %2$d).', 'autodescription' ),
+					\esc_html( Taxonomy::get_label( $route['term']->taxonomy ) ),
+					$route['term']->term_id,
+				);
 		}
 
 		$item = [

@@ -10,7 +10,10 @@ namespace The_SEO_Framework\Admin\SEOBar;
 
 use function The_SEO_Framework\flag;
 
-use The_SEO_Framework\Helper\Taxonomy\Base_URL\Conflicts;
+use The_SEO_Framework\{
+	Helper\Taxonomy\Base_URL\Conflicts,
+	Meta\URI\Term_Links,
+};
 
 /**
  * The SEO Framework plugin
@@ -47,10 +50,10 @@ final class Terms_List_Table extends \WP_Terms_List_Table {
 	 * Checks the visible terms before rendering their SEO Bars.
 	 *
 	 * Let Core select the rows and any repeated ancestors. Its hierarchy walk
-	 * emits indentation, and single_row() handles the row markup. Clear the shared
-	 * conflict map after the last row is rendered.
+	 * emits indentation, and single_row() handles the row markup.
 	 *
 	 * @since 5.2.2
+	 * @since 5.2.4 Now shares term links with the SEO Bar and Quick Edit while rendering the rows.
 	 */
 	public function display_rows_or_placeholder() {
 
@@ -68,16 +71,20 @@ final class Terms_List_Table extends \WP_Terms_List_Table {
 
 		if ( ! $rows ) return;
 
+		// Each row holds the term at index 0 and its display depth at index 1.
+		$terms = array_column( $rows, 0 );
+
+		Term_Links::prime( $terms );
 		flag(
 			'term_list_url_conflicts',
-			// Each row holds the term at index 0 and its display depth at index 1.
-			Conflicts::get_term_url_conflicts( array_column( $rows, 0 ) ),
+			Conflicts::get_term_url_conflicts( $terms ),
 		);
 
 		foreach ( $rows as [ $term, $level ] )
 			parent::single_row( $term, $level );
 
-		flag( 'term_list_url_conflicts', [] );
+		Term_Links::clear();
+		flag( 'term_list_url_conflicts', false );
 	}
 
 	/**

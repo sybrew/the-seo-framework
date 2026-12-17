@@ -205,6 +205,7 @@ function _autoload_classes( $class ) {
  *
  * @hook activate_autodescription/autodescription.php 10
  * @since 2.8.0
+ * @since 5.2.4 Now invalidates random redirect rules when the site disables them.
  * @access private
  */
 function _do_plugin_activation() {
@@ -216,6 +217,7 @@ function _do_plugin_activation() {
  *
  * @hook deactivate_autodescription/autodescription.php 10
  * @since 2.8.0
+ * @since 5.2.4 Now lets WordPress restore disabled random redirect rules.
  * @access private
  */
 function _do_plugin_deactivation() {

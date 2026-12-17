@@ -9,7 +9,10 @@ namespace The_SEO_Framework\Bootstrap;
 
 use function The_SEO_Framework\is_headless;
 
-use The_SEO_Framework\Helper\Compatibility;
+use The_SEO_Framework\Helper\{
+	Compatibility,
+	Redirect\Random,
+};
 
 /**
  * The SEO Framework plugin
@@ -41,3 +44,5 @@ turn_on_autoloading: if ( ! is_headless( 'settings' ) ) {
 
 	\wp_set_options_autoload( $options, true );
 }
+
+\add_action( 'shutdown', [ Random::class, 'clear_rewrite_rules' ] );

@@ -129,9 +129,4 @@ if ( \in_array( false, $headless, true ) ) { // Still got head...
 	'plugin_action_links_' . \THE_SEO_FRAMEWORK_PLUGIN_BASENAME,
 	[ Admin\PluginTable::class, 'add_plugin_action_links' ],
 );
-\add_filter(
-	'plugin_row_meta',
-	[ Admin\PluginTable::class, 'add_plugin_row_meta' ],
-	10,
-	2,
-);
+\add_filter( 'plugin_row_meta', [ Admin\PluginTable::class, 'add_plugin_row_meta' ], 10, 2 );

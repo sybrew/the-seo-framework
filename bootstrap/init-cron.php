@@ -30,8 +30,5 @@ if (
 	   Data\Plugin::get_option( 'sitemap_cron_prerender' ) // Less likely to be true.
 	&& Sitemap\Utils::may_output_optimized_sitemap()
 ) {
-	\add_action(
-		'tsf_sitemap_cron_hook_before',
-		[ Sitemap\Optimized\Base::class, 'prerender_sitemap' ],
-	);
+	\add_action( 'tsf_sitemap_cron_hook_before', [ Sitemap\Optimized\Base::class, 'prerender_sitemap' ] );
 }

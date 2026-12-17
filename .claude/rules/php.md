@@ -7,6 +7,7 @@ paths:
 ## Repository-Specific Rules
 
 - `inc\classes\front` classes should never be used/imported for admin-facing classes or views. Likewise, `inc\classes\admin` classes should never be used/imported for front-facing classes or views. If either happens, we may need to introduce a helper function that serves both the front and admin sides.
+- New feature checkboxes require positive keys and labels so checked (`1`) means enabled. Use `enable_`/“Enable” for TSF switches and `allow_`/“Allow” for features WordPress enables by default (`allow_random_redirects`, `Allow random content redirects?`).
 
 # PHP and WordPress Rules
 
