@@ -255,6 +255,7 @@ You can also output these breadcrumbs visually in your theme by [using a shortco
 	* The SEO Bar now warns you when a shortened term URL conflicts with a random content redirect.
 	* When you remove a taxonomy base, the SEO Bar and Quick Edit now reuse each term's shortened URL to render the term list faster.
 * **Fixed:**
+	* Resolved an issue where styled sitemaps failed to display on WordPress 7.2 when a site icon or sitemap logo was set.
 	* Resolved an issue where posts excluded from archives or local search could still appear when a theme or plugin limited the query to specific posts.
 	* Resolved an issue where a random content request could return a 404 even when the archive contained eligible posts. TSF now excludes posts before WordPress picks one at random.
 	* Resolved an issue where adding `?random` to a shortened term URL displayed the archive instead of redirecting to a random post. When no post qualifies, WordPress now returns a 404 even if a shortened term URL matches the random base.
@@ -265,6 +266,9 @@ You can also output these breadcrumbs visually in your theme by [using a shortco
 	* Of option `autodescription-site-settings` (constant `THE_SEO_FRAMEWORK_SITE_OPTIONS`, pool `tsf()->data()->plugin()`, or legacy API `tsf()->get_options()`):
 		* **Added:**
 			* `allow_random_redirects` defaults to `1` on new sites and when upgrading to database version `5240`. Set it to `0` to disable WordPress's random content redirects.
+* **Filter notes:**
+	* **Changed:**
+		* WordPress's `site_icon_meta_tags` filter no longer affects the sitemap stylesheet. To change its site icons, filter `get_site_icon_url` for sizes `32`, `192`, `180`, and `270`.
 
 ### 5.2.3
 

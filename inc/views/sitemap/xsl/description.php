@@ -64,16 +64,7 @@ if ( Data\Plugin::get_option( 'sitemap_logo' ) ) {
 printf(
 	'<a href="%s"><h1>%s%s</h1></a>',
 	\esc_url( Data\Blog::get_front_page_url(), [ 'https', 'http' ] ),
-	\wp_kses(
-		$logo,
-		[
-			'img' => [
-				'src'    => true,
-				'width'  => true,
-				'height' => true,
-			],
-		],
-	),
+	$logo, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $logo is escaped above.
 	\esc_xml(
 		Sanitize::metadata_content(
 			Data\Blog::get_public_blog_name() . ' &mdash; ' . \__( 'XML Sitemap', 'autodescription' ),

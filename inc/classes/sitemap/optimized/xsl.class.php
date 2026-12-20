@@ -30,6 +30,11 @@ use The_SEO_Framework\Helper\Template;
 /**
  * Interprets the Sitemap Stylesheet of the optimized Sitemap.
  *
+ * Since WordPress 7.2, the default `wp_kses()` parser strips the self-closing
+ * slash from HTML void elements. This leaves `<link>`, `<meta>`, and `<img>`
+ * unclosed in XML. `wp_kses()` has no XML output mode, so escape the attribute
+ * values individually and write the self-closing elements directly.
+ *
  * @since 4.2.0
  * @since 5.0.0 1. Moved to `\The_SEO_Framework\Interpreters`.
  *              2. Renamed from `Sitemap_XSL`.
@@ -41,22 +46,20 @@ final class XSL {
 	 * Loads all hooks for the stylesheet.
 	 *
 	 * @since 5.0.0
+	 * @since 5.2.4 Now prints the site icons without filtering their markup.
 	 */
 	public static function register_hooks() {
-
-		// Adds site icon tags to the sitemap stylesheet.
-		\add_action( 'the_seo_framework_xsl_head', 'wp_site_icon', 99 );
 
 		\add_action( 'the_seo_framework_xsl_head', [ self::class, '_print_xsl_global_variables' ], 0 );
 		\add_action( 'the_seo_framework_xsl_head', [ self::class, '_print_xsl_title' ] );
 		\add_action( 'the_seo_framework_xsl_head', [ self::class, '_print_xsl_styles' ] );
+		\add_action( 'the_seo_framework_xsl_head', [ self::class, '_print_xsl_site_icon' ] );
 
 		\add_action( 'the_seo_framework_xsl_description', [ self::class, '_print_xsl_description' ] );
 
 		\add_action( 'the_seo_framework_xsl_content', [ self::class, '_print_xsl_content' ] );
 
 		\add_action( 'the_seo_framework_xsl_footer', [ self::class, '_print_xsl_footer' ] );
-		\add_action( 'site_icon_meta_tags', [ self::class, '_convert_site_icon_meta_tags' ], PHP_INT_MAX );
 	}
 
 	/**
@@ -96,6 +99,20 @@ final class XSL {
 	}
 
 	/**
+	 * Prints the site icons as self-closing XML elements.
+	 *
+	 * Adapted from `wp_site_icon()` without the `site_icon_meta_tags` filter,
+	 * which can return HTML that isn't well-formed XML.
+	 *
+	 * @hook the_seo_framework_xsl_head 10
+	 * @since 5.2.4
+	 */
+	public static function _print_xsl_site_icon() {
+		if ( \has_site_icon() )
+			Template::output_view( 'sitemap/xsl/site-icon' );
+	}
+
+	/**
 	 * Prints XSL description.
 	 *
 	 * @hook the_seo_framework_xsl_description 10
@@ -131,48 +148,5 @@ final class XSL {
 		 */
 		\apply_filters( 'the_seo_framework_indicator_sitemap', true )
 			and Template::output_view( 'sitemap/xsl/footer' );
-	}
-
-	/**
-	 * Converts meta tags that aren't XHTML to XHTML, loosely.
-	 * Doesn't fix attribute minimization. TODO?..
-	 *
-	 * @hook site_icon_meta_tags PHP_INT_MAX
-	 * @since 3.1.4
-	 * @since 4.2.0 Moved to class.
-	 *
-	 * @param array $tags Site Icon meta elements.
-	 * @return array The converted meta tags.
-	 */
-	public static function _convert_site_icon_meta_tags( $tags ) {
-
-		foreach ( $tags as &$tag ) {
-			$tag = \wp_kses(
-				\force_balance_tags( $tag ),
-				[
-					'link' => [
-						'charset'  => [],
-						'rel'      => [],
-						'sizes'    => [],
-						'href'     => [],
-						'hreflang' => [],
-						'media'    => [],
-						'rev'      => [],
-						'target'   => [],
-						'type'     => [],
-					],
-					'meta' => [
-						'content'    => [],
-						'property'   => [],
-						'http-equiv' => [],
-						'name'       => [],
-						'scheme'     => [],
-					],
-				],
-				[],
-			);
-		}
-
-		return $tags;
 	}
 }
