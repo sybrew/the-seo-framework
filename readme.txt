@@ -255,6 +255,7 @@ You can also output these breadcrumbs visually in your theme by [using a shortco
 	* The SEO Bar now warns you when a shortened term URL conflicts with a random content redirect.
 	* When you remove a taxonomy base, the SEO Bar and Quick Edit now reuse each term's shortened URL to render the term list faster.
 * **Fixed:**
+	* Resolved an issue where Quick Edit used ordinary page title branding for translated Polylang homepages when the admin language filter showed all languages.
 	* Resolved an issue where styled sitemaps failed to display on WordPress 7.2 when a site icon or sitemap logo was set.
 	* Resolved an issue where posts excluded from archives or local search could still appear when a theme or plugin limited the query to specific posts.
 	* Resolved an issue where a random content request could return a 404 even when the archive contained eligible posts. TSF now excludes posts before WordPress picks one at random.

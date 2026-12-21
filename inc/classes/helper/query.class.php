@@ -887,6 +887,8 @@ class Query {
 	 *
 	 * @since 5.0.0
 	 * @since 5.2.2 Now waits for the `wp` action before caching the front-end front page ID.
+	 * @since 5.2.4 Now also matches translations of the static front page when Polylang is active,
+	 *              so admin screens that list every language recognize each translated homepage.
 	 *
 	 * @param int $id the Page ID to check. If empty, the current ID will be fetched.
 	 * @return bool True when homepage is static and given/current ID matches.
@@ -895,8 +897,28 @@ class Query {
 
 		$front_id = self::get_the_front_page_id();
 
-		return $front_id
-			&& ( $id ?: self::get_the_real_id() ) === $front_id;
+		if ( ! $front_id )
+			return false;
+
+		$id = $id ?: self::get_the_real_id();
+
+		if ( $id === $front_id )
+			return true;
+
+		// Polylang filters `page_on_front` to a single language per request, so in
+		// admin screens that list all languages, the other translated homepages
+		// would not match. Test the front page's translation group instead.
+		if ( ! \function_exists( 'pll_get_post_translations' ) )
+			return false;
+
+		$translations = umemo( __METHOD__, null, $front_id )
+			?? umemo(
+				__METHOD__,
+				array_map( 'intval', (array) \pll_get_post_translations( $front_id ) ),
+				$front_id,
+			);
+
+		return \in_array( $id, $translations, true );
 	}
 
 	/**
